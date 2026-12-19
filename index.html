@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ChinCare">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>ChinCare</title>
+<style>
+:root{
+  --bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#6e6e73;--muted:#aeaeb2;--line:rgba(60,60,67,.18);
+  --accent:#007aff;--green:#34c759;--fill:rgba(118,118,128,.12);--danger:#ff3b30;
+  --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--sub:#98989f;--muted:#636366;--line:rgba(84,84,88,.6);
+  --accent:#0a84ff;--green:#30d158;--fill:rgba(118,118,128,.24);--danger:#ff453a}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Helvetica Neue",sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.hidden{display:none!important}
+main{padding:calc(var(--safe-t) + 12px) 16px calc(var(--safe-b) + 90px);max-width:560px;margin:0 auto}
+h1{font-size:30px;font-weight:700;margin:6px 0 2px}
+h3{font-size:17px;font-weight:600;margin:22px 0 8px}
+.date{color:var(--sub);font-size:14px;margin-bottom:14px}
+.card{background:var(--card);border-radius:14px}
+.done{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0;border-radius:20px;background:var(--card);color:var(--accent);transition:background .2s,transform .1s}
+.done:active{transform:scale(.98)}
+.done .ring{width:64px;height:64px;border-radius:50%;border:4px solid currentColor;display:flex;align-items:center;justify-content:center}
+.done svg{width:38px;height:38px;opacity:0}
+.done.on{background:var(--green);color:#fff}
+.done.on svg{opacity:1}
+.done b{font-size:17px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:14px;text-align:center;padding:10px 0}
+.stat small{font-size:12px;font-weight:600}
+.stat div{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat div span{font-size:12px;font-weight:400;margin-left:2px}
+.list .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:.5px solid var(--line);width:100%;text-align:left}
+.list .row:last-child{border-bottom:0}
+.box{width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);flex:none;display:flex;align-items:center;justify-content:center}
+.row.on .box{background:var(--accent);border-color:var(--accent)}
+.row.on .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.row.on .label{color:var(--sub);text-decoration:line-through}
+.empty{color:var(--sub);font-size:14px;padding:14px}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.thumb{aspect-ratio:3/4;border-radius:12px;background:var(--fill);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.btn{display:block;width:100%;padding:10px;border-radius:10px;background:var(--fill);color:var(--accent);font-size:15px;font-weight:500;text-align:center;margin-top:8px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.note{color:var(--sub);font-size:12px;margin-top:8px;line-height:1.5}
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--line);padding:6px 0 calc(var(--safe-b) + 6px);z-index:10}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--muted)}
+.tabbar button.on{color:var(--accent)}
+.tabbar svg{width:26px;height:26px}
+/* calendar */
+.cal{padding:12px 8px}
+.calhead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 10px}
+.calhead b{font-size:17px}
+.calhead button{color:var(--accent);font-size:22px;width:40px;height:32px}
+.calhead button:disabled{color:var(--muted)}
+.week,.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.week{font-size:11px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.week span:first-child{color:#ff3b30}.week span:last-child{color:#007aff}
+.day{height:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.day .n{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-variant-numeric:tabular-nums}
+.day.done .n{background:var(--green);color:#fff}
+.day.today .n{box-shadow:inset 0 0 0 2px var(--accent)}
+.day.future{color:var(--muted);pointer-events:none}
+.day .cam{width:5px;height:5px;border-radius:50%;background:var(--sub);opacity:0}
+.day.photo .cam{opacity:1}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+/* compare */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:14px}
+.seg button{padding:6px;border-radius:7px;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pane{text-align:center}
+.pane b{font-size:17px;display:block}
+.pane small{color:var(--sub);font-size:12px;display:block;margin-bottom:6px}
+select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:0;background:var(--card);color:var(--text);margin-top:14px;-webkit-appearance:none;appearance:none;text-align:center}
+/* settings */
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:.5px solid var(--line)}
+.item:last-child{border-bottom:0}
+textarea{width:100%;min-height:170px;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.6;padding:12px 14px;resize:vertical;outline:none}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=password],input[type=tel]{font:inherit;font-size:17px;padding:10px 12px;border-radius:10px;border:0;background:var(--fill);color:var(--text);width:100%;letter-spacing:4px;text-align:center}
+input::placeholder{letter-spacing:normal;color:var(--muted)}
+.switch{position:relative;width:51px;height:31px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;border-radius:31px;background:var(--fill);transition:.2s}
+.switch span::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span::after{transform:translateX(20px)}
+/* sheet & overlays */
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px calc(var(--safe-b) + 20px)}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheethead b{font-size:17px}
+.sheethead button{color:var(--accent);font-weight:600}
+.viewer{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
+.viewer img{flex:1;width:100%;min-height:0;object-fit:contain}
+.viewer .vh{display:flex;justify-content:space-between;color:#fff;padding:calc(var(--safe-t) + 10px) 16px 10px}
+.viewer .vh button{color:#0a84ff;font-weight:600}
+/* camera */
+.camera{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:flex;flex-direction:column;padding:calc(var(--safe-t) + 6px) 16px calc(var(--safe-b) + 14px)}
+.camtop{display:flex;align-items:center;justify-content:space-between;height:48px}
+.camtop .x{font-size:26px;width:44px;height:44px}
+.camtop .t{text-align:center}
+.camtop .t b{display:block;font-size:16px}
+.camtop .t small{font-size:11px;color:#aeaeb2}
+.tbtn{width:44px;height:44px;border-radius:22px;font-size:12px;color:#aeaeb2}
+.tbtn.on{color:#ffd60a}
+.finder{position:relative;width:100%;max-height:62vh;aspect-ratio:3/4;margin:8px auto;border-radius:16px;overflow:hidden;background:#1c1c1e}
+.finder video,.finder img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.finder video{transform:scaleX(-1)}
+.finder .ghost{pointer-events:none}
+.finder .cl{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.25);pointer-events:none}
+.finder .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.finder .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:15px;line-height:1.6}
+.ghostrow{display:flex;align-items:center;gap:10px;font-size:13px}
+.ghostrow button{width:36px;height:30px;border-radius:8px;background:#2c2c2e;color:#aeaeb2;font-size:12px}
+.ghostrow button.on{color:#0a84ff}
+.hint{text-align:center;font-size:11px;color:#8e8e93;margin:6px 0 10px;min-height:14px}
+.shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;margin:6px auto 0;display:flex;align-items:center;justify-content:center}
+.shutter::after{content:"";width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .1s}
+.shutter:active::after{transform:scale(.9)}
+.shutter:disabled{opacity:.4}
+.camact{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.camact button{padding:14px;border-radius:12px;background:#2c2c2e;color:#fff;font-weight:600}
+.camact button.primary{background:#0a84ff}
+/* lock */
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.lock .ic{font-size:44px}
+.lock b{font-size:22px}
+.lock .btn{max-width:280px}
+.lock form{width:100%;max-width:280px}
+.lock .err{color:var(--danger);font-size:13px;min-height:18px}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:200;max-width:90%;text-align:center;width:max-content}
+</style>
+</head>
+<body>
+
+<main>
+  <!-- 今日 -->
+  <section id="tab-today">
+    <h1>今日のケア</h1>
+    <div class="date" id="todayDate"></div>
+    <button class="done" id="doneBtn" data-action="toggle-today">
+      <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <b id="doneLabel">タップしてケア達成</b>
+    </button>
+    <div class="stats" id="todayStats"></div>
+    <h3>ケア項目</h3>
+    <div class="card list" id="todayList"></div>
+    <h3>今日の写真</h3>
+    <div class="photos" id="todayPhotos"></div>
+    <p class="note">写真はこのアプリの中だけに保存されます（カメラロールには残りません）</p>
+  </section>
+
+  <!-- カレンダー -->
+  <section id="tab-calendar" class="hidden">
+    <h1>カレンダー</h1>
+    <div class="stats" id="calStats" style="margin:10px 0 14px"></div>
+    <div class="card cal">
+      <div class="calhead">
+        <button data-action="month-prev" aria-label="前の月">‹</button>
+        <b id="monthTitle"></b>
+        <button data-action="month-next" id="nextMonth" aria-label="次の月">›</button>
+      </div>
+      <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+      <div class="grid" id="calGrid"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--green)"></i>達成</span><span><i style="background:var(--sub);width:5px;height:5px"></i>写真あり</span><span>日付をタップで記録を追加・変更</span></div>
+  </section>
+
+  <!-- 比較 -->
+  <section id="tab-compare" class="hidden">
+    <h1>比較</h1>
+    <div class="seg" id="cmpSeg" style="margin-top:12px">
+      <button data-action="cmp-kind" data-kind="front" class="on">正面</button>
+      <button data-action="cmp-kind" data-kind="side">横顔</button>
+    </div>
+    <div id="cmpBody"></div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="tab-settings" class="hidden">
+    <h1>設定</h1>
+    <h3>ケア項目</h3>
+    <div class="group"><textarea id="checklistText" placeholder="1行に1項目"></textarea></div>
+    <p class="note">1行に1項目。自由に書き換えられます（自動保存）。項目名を変えると、その項目の過去のチェックは表示されなくなります。</p>
+
+    <h3>撮影ガイド</h3>
+    <div class="group">
+      <div class="item"><span>前回の写真を重ねて表示</span><label class="switch"><input type="checkbox" id="ghostOn"><span></span></label></div>
+      <div class="item" style="display:block"><div id="opLabel" style="margin-bottom:6px"></div><input type="range" id="ghostOpacity" min="5" max="90" step="1"></div>
+    </div>
+
+    <h3>ロック</h3>
+    <div class="group" id="lockGroup"></div>
+    <p class="note" id="lockNote">Face ID（パスキー）で開くようにします。予備のPINも設定でき、Face IDが使えないときに使います。</p>
+
+    <h3>バックアップ</h3>
+    <div class="group" style="padding:4px 14px 14px">
+      <button class="btn" data-action="export">バックアップを書き出す</button>
+      <button class="btn" data-action="import">バックアップから復元</button>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    </div>
+    <p class="note">記録と写真はこのiPhoneのブラウザ内にだけ保存されます（サーバーへは送信されません）。ホーム画面のアイコンを削除するとデータも消えるので、ときどきバックアップを「ファイル」アプリに保存しておくと安心です。</p>
+    <p class="note" id="storageNote"></p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>今日</button>
+  <button data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+  <button data-tab="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>比較</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+</nav>
+
+<!-- 日付詳細シート -->
+<div class="overlay hidden" id="sheet" data-action="sheet-bg">
+  <div class="sheet" id="sheetBody"></div>
+</div>
+
+<!-- 写真の拡大 -->
+<div class="viewer hidden" id="viewer">
+  <div class="vh"><span id="viewerTitle"></span><button data-action="viewer-close">閉じる</button></div>
+  <img id="viewerImg" alt="">
+</div>
+
+<!-- カメラ -->
+<div class="camera hidden" id="camera">
+  <div class="camtop">
+    <button class="x" data-action="cam-close" aria-label="閉じる">×</button>
+    <div class="t"><b id="camTitle"></b><small id="camSub"></small></div>
+    <button class="tbtn" id="timerBtn" data-action="cam-timer">3秒</button>
+  </div>
+  <div class="finder">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <img id="camGhost" class="ghost hidden" alt="">
+    <div class="cl" id="camLine"></div>
+    <img id="camShot" class="hidden" alt="">
+    <div class="cd hidden" id="camCount"></div>
+    <div class="msg hidden" id="camMsg"></div>
+  </div>
+  <div id="camLive">
+    <div class="ghostrow" id="ghostRow">
+      <button id="ghostToggle" data-action="cam-ghost">重ね</button>
+      <input type="range" id="camOpacity" min="5" max="90" step="1" style="flex:1">
+      <span id="camOpLabel" style="width:40px;text-align:right"></span>
+    </div>
+    <div class="hint" id="camHint"></div>
+    <button class="shutter" id="shutter" data-action="cam-shoot" aria-label="撮影"></button>
+  </div>
+  <div class="camact hidden" id="camReview">
+    <button data-action="cam-retake">撮り直す</button>
+    <button class="primary" data-action="cam-save">この写真を保存</button>
+  </div>
+</div>
+
+<!-- ロック画面 -->
+<div class="lock hidden" id="lock">
+  <div class="ic">🔒</div>
+  <b>ロック中</b>
+  <button class="btn primary" id="faceBtn" data-action="unlock-face">Face IDで解除</button>
+  <form id="pinForm">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" id="pinInput" placeholder="予備PIN" autocomplete="off">
+    <button class="btn" type="submit">PINで解除</button>
+  </form>
+  <div class="err" id="lockErr"></div>
+</div>
+
+<script>
+'use strict';
+/* ========== 日付（朝4時切り替え） ========== */
+const CUTOFF_HOUR = 4;
+const WEEK = ['日','月','火','水','木','金','土'];
+const pad = n => String(n).padStart(2,'0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dateOf = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const todayKey = (now = new Date()) => keyOf(new Date(now.getTime() - CUTOFF_HOUR*3600e3));
+const addDays = (k, n) => { const d = dateOf(k); d.setDate(d.getDate()+n); return keyOf(d); };
+const daysBetween = (a, b) => Math.round((dateOf(b) - dateOf(a)) / 86400e3);
+const longText = k => { const d = dateOf(k); return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日(${WEEK[d.getDay()]})`; };
+const shortText = k => { const d = dateOf(k); return `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
+const KINDS = { front: '正面', side: '横顔' };
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+/* ========== IndexedDB ========== */
+let db;
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('chincare', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('days', { keyPath: 'key' });
+      d.createObjectStore('photos');   // key: "yyyy-mm-dd_front" → Blob
+      d.createObjectStore('kv');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function req(store, mode, fn){
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
+    let out;
+    if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+const dbGetAll = s => req(s, 'readonly', st => st.getAll());
+const dbKeys = s => req(s, 'readonly', st => st.getAllKeys());
+const dbGet = (s, k) => req(s, 'readonly', st => st.get(k));
+const dbPut = (s, v, k) => req(s, 'readwrite', st => k === undefined ? st.put(v) : st.put(v, k));
+const dbClear = s => req(s, 'readwrite', st => st.clear());
+
+/* ========== 状態 ========== */
+const DEFAULT_CHECKLIST = '舌回し（左右各10回）\n「あいうえお」体操\n顎下〜首のマッサージ\n首・デコルテのストレッチ\n姿勢チェック（スマホ首に注意）';
+const S = { checklist: DEFAULT_CHECKLIST, ghostOn: true, ghostOpacity: 35, timer: false, lockOn: false, credId: null, pinHash: null };
+const days = new Map();        // key → {key, completed, checked:[]}
+const photoIdx = new Map();    // key → Set(kind)
+const urlCache = new Map();    // "key_kind" → objectURL
+let curTab = 'today', today = todayKey(), monthOffset = 0, cmpKind = 'front', cmpRight = null, sheetKey = null;
+
+async function saveSetting(k, v){ S[k] = v; await dbPut('kv', v, k); }
+
+const items = () => { const seen = new Set(); return S.checklist.split('\n').map(s => s.trim()).filter(s => s && !seen.has(s) && seen.add(s)); };
+const rec = k => days.get(k) || { key: k, completed: false, checked: [] };
+const completedSet = () => new Set([...days.values()].filter(d => d.completed).map(d => d.key));
+const hasPhoto = (k, kind) => !!photoIdx.get(k)?.has(kind);
+const photoDays = kind => [...photoIdx.entries()].filter(([, s]) => !kind || s.has(kind)).map(([k]) => k).sort();
+
+async function saveDay(r){ r.updatedAt = Date.now(); days.set(r.key, r); await dbPut('days', r); renderAll(); }
+async function setCompleted(k, v){ const r = { ...rec(k), completed: v }; await saveDay(r); }
+async function toggleItem(k, item){
+  const r = { ...rec(k) }; const set = new Set(r.checked);
+  set.has(item) ? set.delete(item) : set.add(item);
+  r.checked = [...set];
+  const all = items();
+  if (all.length && all.every(i => set.has(i))) r.completed = true;   // 全項目チェックで自動達成
+  await saveDay(r);
+}
+
+function stats(){
+  const done = completedSet();
+  let cur = done.has(today) ? today : addDays(today, -1), streak = 0;
+  while (done.has(cur)) { streak++; cur = addDays(cur, -1); }
+  const prefix = today.slice(0, 7);
+  return { streak, month: [...done].filter(k => k.startsWith(prefix) && k <= today).length, total: done.size };
+}
+
+async function photoURL(k, kind){
+  const id = `${k}_${kind}`;
+  if (urlCache.has(id)) return urlCache.get(id);
+  const blob = await dbGet('photos', id);
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  urlCache.set(id, url);
+  return url;
+}
+function hydrate(root = document){
+  root.querySelectorAll('img[data-photo]').forEach(async img => {
+    const [k, kind] = img.dataset.photo.split('_');
+    const url = await photoURL(k, kind);
+    if (url && img.dataset.photo === `${k}_${kind}`) img.src = url;
+  });
+}
+const thumb = (k, kind, action) => hasPhoto(k, kind)
+  ? `<div class="thumb" ${action ? `data-action="${action}" data-key="${k}" data-kind="${kind}"` : ''}><img data-photo="${k}_${kind}" alt="${KINDS[kind]}"></div>`
+  : `<div class="thumb">${KINDS[kind]}：写真なし</div>`;
+
+/* ========== 描画 ========== */
+function statsHTML(){
+  const s = stats();
+  const t = (label, v, color) => `<div class="stat"><small style="color:${color}">${label}</small><div>${v}<span>日</span></div></div>`;
+  return t('🔥 連続', s.streak, '#ff9500') + t('今月', s.month, '#007aff') + t('累計', s.total, '#34c759');
+}
+function listHTML(k){
+  const all = items(); const r = rec(k); const set = new Set(r.checked);
+  if (!all.length) return '<div class="empty">「設定」タブでケア項目を追加できます</div>';
+  return all.map(i => `<button class="row ${set.has(i) ? 'on' : ''}" data-action="item" data-key="${k}" data-item="${esc(i)}"><span class="box"></span><span class="label">${esc(i)}</span></button>`).join('');
+}
+
+function renderToday(){
+  $('todayDate').textContent = longText(today);
+  const on = rec(today).completed;
+  $('doneBtn').classList.toggle('on', on);
+  $('doneLabel').textContent = on ? '今日のケア 達成！' : 'タップしてケア達成';
+  $('todayStats').innerHTML = statsHTML();
+  $('todayList').innerHTML = listHTML(today);
+  $('todayPhotos').innerHTML = Object.keys(KINDS).map(kind => `<div>${thumb(today, kind, 'view')}<button class="btn" data-action="camera" data-kind="${kind}">📷 ${KINDS[kind]}を${hasPhoto(today, kind) ? '撮り直す' : '撮影'}</button></div>`).join('');
+  hydrate($('todayPhotos'));
+}
+
+function renderCalendar(){
+  $('calStats').innerHTML = statsHTML();
+  const t = dateOf(today);
+  const first = new Date(t.getFullYear(), t.getMonth() + monthOffset, 1);
+  const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  $('monthTitle').textContent = `${first.getFullYear()}年${first.getMonth()+1}月`;
+  $('nextMonth').disabled = monthOffset >= 0;
+  const done = completedSet();
+  let h = '<div></div>'.repeat(first.getDay());
+  for (let d = 1; d <= n; d++){
+    const k = keyOf(new Date(first.getFullYear(), first.getMonth(), d));
+    const cls = ['day', done.has(k) && 'done', k === today && 'today', k > today && 'future', photoIdx.has(k) && 'photo'].filter(Boolean).join(' ');
+    h += `<button class="${cls}" data-action="open-day" data-key="${k}"><span class="n">${d}</span><span class="cam"></span></button>`;
+  }
+  $('calGrid').innerHTML = h;
+}
+
+function renderSheet(){
+  if (!sheetKey) return;
+  const k = sheetKey, r = rec(k);
+  $('sheetBody').innerHTML = `
+    <div class="sheethead"><b>${longText(k)}</b><button data-action="sheet-close">閉じる</button></div>
+    <div class="group"><div class="item"><span>✅ ケア達成</span><label class="switch"><input type="checkbox" data-action="sheet-done" ${r.completed ? 'checked' : ''}><span></span></label></div></div>
+    ${items().length ? `<h3>ケア項目</h3><div class="card list">${listHTML(k)}</div>` : ''}
+    <h3>写真</h3>
+    <div class="photos">${Object.keys(KINDS).map(kind => thumb(k, kind, 'view')).join('')}</div>
+    ${k !== today ? '<p class="note">写真の撮影・撮り直しは当日のみできます</p>' : ''}`;
+  hydrate($('sheetBody'));
+}
+
+function renderCompare(){
+  document.querySelectorAll('#cmpSeg button').forEach(b => b.classList.toggle('on', b.dataset.kind === cmpKind));
+  const list = photoDays(cmpKind);
+  if (!list.length){
+    $('cmpBody').innerHTML = `<div class="card empty" style="text-align:center;padding:40px 16px">まだ${KINDS[cmpKind]}の写真がありません<br>「今日」タブから撮影できます</div>`;
+    return;
+  }
+  const start = photoDays()[0];
+  const label = k => `${daysBetween(start, k) + 1}日目`;
+  const right = list.includes(cmpRight) ? cmpRight : list[list.length - 1];
+  const pane = k => `<div class="pane"><b>${label(k)}</b><small>${shortText(k)}</small>${thumb(k, cmpKind, 'view')}</div>`;
+  $('cmpBody').innerHTML = `
+    <div class="photos">${pane(list[0])}${pane(right)}</div>
+    <select id="cmpSelect" aria-label="比較する日">${[...list].reverse().map(k => `<option value="${k}" ${k === right ? 'selected' : ''}>比較する日：${label(k)}（${shortText(k)}）</option>`).join('')}</select>
+    <p class="note" style="text-align:center">1日目＝最初に写真を撮った日。写真をタップで拡大</p>`;
+  hydrate($('cmpBody'));
+}
+
+function renderSettings(){
+  const ta = $('checklistText');
+  if (document.activeElement !== ta) ta.value = S.checklist;
+  $('ghostOn').checked = S.ghostOn;
+  $('ghostOpacity').value = S.ghostOpacity;
+  $('ghostOpacity').disabled = !S.ghostOn;
+  $('opLabel').textContent = `濃さ ${S.ghostOpacity}%`;
+  const g = $('lockGroup');
+  if (S.lockOn){
+    g.innerHTML = `<div class="item"><span>ロック：オン${S.credId ? '（Face ID＋PIN）' : '（PINのみ）'}</span></div>
+      <div class="item" style="display:block"><button class="btn danger" data-action="lock-off" style="margin:0">ロックをオフにする</button></div>`;
+  } else {
+    g.innerHTML = `<div class="item" style="display:block">
+      <input type="tel" inputmode="numeric" pattern="[0-9]*" id="newPin" placeholder="予備PIN（4〜8桁）" maxlength="8" autocomplete="off" style="-webkit-text-security:disc">
+      <button class="btn primary" data-action="lock-on">Face IDでロックを有効にする</button></div>`;
+  }
+}
+
+function renderAll(){
+  renderToday(); renderCalendar(); renderCompare(); renderSheet();
+  if (curTab !== 'settings') renderSettings();
+}
+
+/* ========== タブ・シート・ビューア ========== */
+function showTab(t){
+  curTab = t;
+  ['today','calendar','compare','settings'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (t === 'settings') renderSettings();
+  window.scrollTo(0, 0);
+}
+function openSheet(k){ sheetKey = k; renderSheet(); $('sheet').classList.remove('hidden'); }
+function closeSheet(){ sheetKey = null; $('sheet').classList.add('hidden'); }
+async function openViewer(k, kind){
+  const url = await photoURL(k, kind); if (!url) return;
+  $('viewerImg').src = url; $('viewerTitle').textContent = `${shortText(k)} ${KINDS[kind]}`;
+  $('viewer').classList.remove('hidden');
+}
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+/* ========== カメラ ========== */
+const cam = { kind: null, day: null, stream: null, blob: null, shotURL: null, busy: false };
+
+async function openCamera(kind){
+  Object.assign(cam, { kind, day: today, blob: null });
+  $('camTitle').textContent = `${KINDS[kind]}を撮影`;
+  $('camSub').textContent = hasPhoto(today, kind) ? '保存すると今日の写真を上書きします' : '';
+  $('camera').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  setReview(false);
+  // ガイド：前回の写真（無ければ今日の分）
+  const prev = photoDays(kind).filter(k => k < today).pop() || (hasPhoto(today, kind) ? today : null);
+  const ghost = $('camGhost');
+  ghost.removeAttribute('src'); ghost.dataset.has = '';
+  if (prev){
+    ghost.src = await photoURL(prev, kind); ghost.dataset.has = '1';
+    $('camHint').textContent = `ガイド：${shortText(prev)}の写真`;
+  } else {
+    $('camHint').textContent = kind === 'side' ? '毎回同じ向き（同じ側）で撮りましょう' : '顔をまっすぐ正面に向けて撮りましょう';
+  }
+  $('ghostRow').classList.toggle('hidden', !prev);
+  updateGhost();
+  $('timerBtn').classList.toggle('on', S.timer);
+  showCamMsg('カメラを起動しています…');
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    const v = $('camVideo'); v.srcObject = cam.stream; await v.play().catch(() => {});
+    showCamMsg(null);
+  } catch (e) {
+    showCamMsg('カメラを使えませんでした。<br>iPhoneの「設定」→「Safari」→「カメラ」で許可するか、ページを開き直してください。');
+  }
+}
+function showCamMsg(html){ const m = $('camMsg'); m.classList.toggle('hidden', !html); m.innerHTML = html || ''; $('shutter').disabled = !!html; }
+function updateGhost(){
+  const g = $('camGhost'), on = S.ghostOn && g.dataset.has === '1' && !cam.blob;
+  g.classList.toggle('hidden', !on);
+  g.style.opacity = S.ghostOpacity / 100;
+  $('camOpacity').value = S.ghostOpacity;
+  $('camOpacity').disabled = !S.ghostOn;
+  $('camOpLabel').textContent = `${S.ghostOpacity}%`;
+  $('ghostToggle').classList.toggle('on', S.ghostOn);
+}
+function setReview(on){
+  $('camLive').classList.toggle('hidden', on);
+  $('camReview').classList.toggle('hidden', !on);
+  $('camShot').classList.toggle('hidden', !on);
+  $('camVideo').classList.toggle('hidden', on);
+  $('camLine').classList.toggle('hidden', on);
+  if (!on){ cam.blob = null; if (cam.shotURL){ URL.revokeObjectURL(cam.shotURL); cam.shotURL = null; } }
+  updateGhost();
+}
+function closeCamera(){
+  cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null;
+  $('camVideo').srcObject = null;
+  setReview(false);
+  $('camera').classList.add('hidden');
+  $('camCount').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function shoot(){
+  const v = $('camVideo');
+  if (cam.busy || !cam.stream || !v.videoWidth) return;
+  cam.busy = true; $('shutter').disabled = true;
+  try {
+    if (S.timer){
+      const c = $('camCount'); c.classList.remove('hidden');
+      for (let i = 3; i > 0; i--){ c.textContent = i; await sleep(1000); if (!cam.stream) return; }
+      c.classList.add('hidden');
+    }
+    // プレビューと同じ範囲（縦3:4・中央）を、鏡と同じ左右反転で保存
+    const vw = v.videoWidth, vh = v.videoHeight, aspect = 3 / 4;
+    let sw = vw, sh = vh, sx = 0, sy = 0;
+    if (vw / vh > aspect){ sw = vh * aspect; sx = (vw - sw) / 2; } else { sh = vw / aspect; sy = (vh - sh) / 2; }
+    const w = Math.round(Math.min(1200, sw)), h = Math.round(w / aspect);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.translate(w, 0); ctx.scale(-1, 1);
+    ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
+    cam.blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88));
+    if (!cam.blob) throw new Error('blob');
+    cam.shotURL = URL.createObjectURL(cam.blob);
+    $('camShot').src = cam.shotURL;
+    setReview(true);
+  } catch (e) {
+    toast('撮影に失敗しました。もう一度お試しください');
+  } finally {
+    cam.busy = false; $('shutter').disabled = false;
+  }
+}
+async function savePhoto(){
+  if (!cam.blob) return;
+  if (cam.day !== todayKey()){ toast('日付が切り替わったため保存できません（撮影は当日分のみ）'); closeCamera(); return; }
+  const id = `${cam.day}_${cam.kind}`;
+  try {
+    await dbPut('photos', cam.blob, id);
+  } catch (e) { toast('保存できませんでした（空き容量を確認してください）'); return; }
+  if (urlCache.has(id)){ URL.revokeObjectURL(urlCache.get(id)); urlCache.delete(id); }
+  if (!photoIdx.has(cam.day)) photoIdx.set(cam.day, new Set());
+  photoIdx.get(cam.day).add(cam.kind);
+  closeCamera();
+  renderAll();
+  toast("保存しました");
+}
+
+/* ========== ロック（パスキー＝Face ID ＋ 予備PIN） ========== */
+let locked = false;
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function sha(s){ return b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('chincare:' + s))); }
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+function lock(){
+  if (!S.lockOn) return;
+  locked = true;
+  if (!$('camera').classList.contains('hidden')) closeCamera();
+  $('lockErr').textContent = ''; $('pinInput').value = '';
+  $('faceBtn').classList.toggle('hidden', !S.credId);
+  $('lock').classList.remove('hidden');
+}
+function unlock(){ locked = false; $('lock').classList.add('hidden'); $('pinInput').blur(); }
+async function unlockFace(auto){
+  if (!S.credId) return;
+  try {
+    await navigator.credentials.get({ publicKey: {
+      challenge: rand(32), timeout: 60000, userVerification: 'required',
+      allowCredentials: [{ type: 'public-key', id: unb64(S.credId) }]
+    }});
+    unlock();
+  } catch (e) {
+    if (!auto) $('lockErr').textContent = 'Face IDで解除できませんでした。PINを使ってください。';
+  }
+}
+async function enableLock(){
+  const pin = ($('newPin')?.value || '').trim();
+  if (!/^\d{4,8}$/.test(pin)){ toast('予備PINを4〜8桁の数字で入力してください'); return; }
+  let credId = null;
+  if (window.PublicKeyCredential){
+    try {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: rand(32),
+        rp: { name: 'ChinCare' },
+        user: { id: rand(16), name: 'ChinCare', displayName: 'ChinCare' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000
+      }});
+      credId = b64(cred.rawId);
+    } catch (e) { /* Face ID 登録をキャンセル／非対応 → PINのみ */ }
+  }
+  await saveSetting('pinHash', await sha(pin));
+  await saveSetting('credId', credId);
+  await saveSetting('lockOn', true);
+  renderSettings();
+  toast(credId ? 'ロックを有効にしました（Face ID＋PIN）' : 'Face IDを登録できなかったため、PINのみでロックします');
+}
+async function disableLock(){
+  await saveSetting('lockOn', false); await saveSetting('credId', null); await saveSetting('pinHash', null);
+  renderSettings(); toast('ロックをオフにしました');
+}
+
+/* ========== バックアップ ========== */
+const blobToDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function exportBackup(){
+  toast('バックアップを作成しています…');
+  const photos = [];
+  for (const id of await dbKeys('photos')) photos.push({ id, data: await blobToDataURL(await dbGet('photos', id)) });
+  const data = { app: 'ChinCare', version: 1, exportedAt: new Date().toISOString(), checklist: S.checklist, days: [...days.values()], photos };
+  const name = `ChinCare-backup-${today}.json`;
+  const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })){
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function importBackup(file){
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'ChinCare') throw new Error('format');
+    if (!confirm('今の記録と写真をバックアップの内容で置き換えます。よろしいですか？')) return;
+    await dbClear('days'); await dbClear('photos');
+    for (const d of data.days || []) await dbPut('days', d);
+    for (const p of data.photos || []) await dbPut('photos', await (await fetch(p.data)).blob(), p.id);
+    if (typeof data.checklist === 'string') await saveSetting('checklist', data.checklist);
+    urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache.clear();
+    await loadData(); renderAll(); renderSettings();
+    toast('バックアップから復元しました');
+  } catch (e) { toast('このファイルは読み込めませんでした'); }
+}
+
+/* ========== イベント ========== */
+document.addEventListener('click', e => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn){ showTab(tabBtn.dataset.tab); return; }
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action, k = el.dataset.key, kind = el.dataset.kind;
+  switch (a){
+    case 'toggle-today': setCompleted(today, !rec(today).completed); navigator.vibrate?.(15); break;
+    case 'item': toggleItem(k, el.dataset.item); break;
+    case 'camera': openCamera(kind); break;
+    case 'view': openViewer(k, kind); break;
+    case 'viewer-close': $('viewer').classList.add('hidden'); break;
+    case 'month-prev': monthOffset--; renderCalendar(); break;
+    case 'month-next': if (monthOffset < 0){ monthOffset++; renderCalendar(); } break;
+    case 'open-day': if (k <= today) openSheet(k); break;
+    case 'sheet-bg': if (e.target === el) closeSheet(); break;
+    case 'sheet-close': closeSheet(); break;
+    case 'cmp-kind': cmpKind = kind; renderCompare(); break;
+    case 'cam-close': closeCamera(); break;
+    case 'cam-shoot': shoot(); break;
+    case 'cam-retake': setReview(false); break;
+    case 'cam-save': savePhoto(); break;
+    case 'cam-timer': saveSetting('timer', !S.timer); el.classList.toggle('on', S.timer); break;
+    case 'cam-ghost': saveSetting('ghostOn', !S.ghostOn); updateGhost(); break;
+    case 'lock-on': enableLock(); break;
+    case 'lock-off': if (confirm('ロックをオフにしますか？')) disableLock(); break;
+    case 'unlock-face': unlockFace(false); break;
+    case 'export': exportBackup(); break;
+    case 'import': $('importFile').click(); break;
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.action === 'sheet-done' && sheetKey) setCompleted(sheetKey, e.target.checked);
+  if (e.target.id === 'cmpSelect'){ cmpRight = e.target.value; renderCompare(); }
+  if (e.target.id === 'ghostOn'){ saveSetting('ghostOn', e.target.checked); renderSettings(); }
+  if (e.target.id === 'importFile' && e.target.files[0]){ importBackup(e.target.files[0]); e.target.value = ''; }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'ghostOpacity' || e.target.id === 'camOpacity'){
+    S.ghostOpacity = Number(e.target.value);
+    $('opLabel').textContent = `濃さ ${S.ghostOpacity}%`;
+    updateGhost();
+    clearTimeout(window._op); window._op = setTimeout(() => saveSetting('ghostOpacity', S.ghostOpacity), 300);
+  }
+  if (e.target.id === 'checklistText'){
+    S.checklist = e.target.value;
+    clearTimeout(window._cl); window._cl = setTimeout(() => { saveSetting('checklist', S.checklist); renderToday(); renderSheet(); }, 400);
+  }
+});
+$('pinForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (S.pinHash && await sha($('pinInput').value.trim()) === S.pinHash) unlock();
+  else { $('lockErr').textContent = 'PINが違います'; $('pinInput').value = ''; }
+});
+
+// 他のアプリへ移ったらロック、戻ったらFace IDを自動で表示
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ lock(); if (!$('camera').classList.contains('hidden')) closeCamera(); }
+  else { checkDay(); if (locked) unlockFace(true); }
+});
+function checkDay(){ const k = todayKey(); if (k !== today){ today = k; renderAll(); } }
+setInterval(checkDay, 30000);
+
+/* ========== 起動 ========== */
+async function loadData(){
+  days.clear(); photoIdx.clear();
+  for (const d of await dbGetAll('days')) days.set(d.key, d);
+  for (const id of await dbKeys('photos')){
+    const [k, kind] = String(id).split('_');
+    if (!photoIdx.has(k)) photoIdx.set(k, new Set());
+    photoIdx.get(k).add(kind);
+  }
+}
+(async () => {
+  try { db = await openDB(); }
+  catch (e) { document.body.innerHTML = '<p style="padding:40px;text-align:center">データを保存できません。プライベートブラウズをオフにして開いてください。</p>'; return; }
+  for (const k of Object.keys(S)){ const v = await dbGet('kv', k); if (v !== undefined) S[k] = v; }
+  await loadData();
+  if (S.lockOn){ lock(); unlockFace(true); }
+  renderAll(); renderSettings();
+  // 端末の空き容量不足時にもデータを消されにくくする
+  if (navigator.storage?.persist){
+    const ok = await navigator.storage.persist().catch(() => false);
+    if (!ok && !window.navigator.standalone) $('storageNote').textContent = '※ Safariで開いたままだと、しばらく使わないとデータが消えることがあります。共有ボタン →「ホーム画面に追加」から使ってください。';
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
